@@ -21,7 +21,7 @@ class ServerWindow(QMainWindow):
 
     def init_ui(self):
         """初始化界面"""
-        self.setWindowTitle("远程管理系统 - 被管理端")
+        self.setWindowTitle("徐浩然制作的远程管理系统 - 被管理端")
         self.setGeometry(100, 100, 600, 500)
 
         # 创建中心部件

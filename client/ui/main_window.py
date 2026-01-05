@@ -8,6 +8,10 @@ from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QFont
 import sys
+from client.ui.process_manager_window import ProcessManagerWindow  # ⭐ 新增
+from client.ui.screen_monitor_window import ScreenMonitorWindow  # ⭐ 新增
+
+
 
 
 class MainWindow(QMainWindow):
@@ -21,11 +25,11 @@ class MainWindow(QMainWindow):
         self.current_client_address = None  # 保存当前选中的客户端地址
         self.file_manager_windows = {}  # 保存文件管理窗口 {address: window}
         self.init_ui()
-        print("DEBUG: MainWindow 初始化完成")
+        # print("DEBUG: MainWindow 初始化完成")
 
     def init_ui(self):
         """初始化界面"""
-        self.setWindowTitle("远程管理系统 - 管理端")
+        self.setWindowTitle("徐浩然制作的远程管理系统 - 管理端")
         self.setGeometry(100, 100, 900, 600)
 
         central_widget = QWidget()
@@ -112,7 +116,7 @@ class MainWindow(QMainWindow):
         self.client_list = QListWidget()
         # 连接点击事件
         self.client_list.itemClicked.connect(self.on_client_selected)
-        print("DEBUG: itemClicked信号已连接")
+        # print("DEBUG: itemClicked信号已连接")
 
         layout.addWidget(self.client_list)
 
@@ -178,12 +182,12 @@ class MainWindow(QMainWindow):
 
     def on_client_selected(self, item):
         """当用户点击客户端列表时调用"""
-        print("=" * 50)
-        print("DEBUG: on_client_selected 被调用!!!")
-        print("=" * 50)
+        # print("=" * 50)
+        # print("DEBUG: on_client_selected 被调用!!!")
+        # print("=" * 50)
 
         client_text = item.text()
-        print(f"DEBUG: 点击的项目文本: '{client_text}'")
+        # print(f"DEBUG: 点击的项目文本: '{client_text}'")
 
         self.add_log(f"选择了客户端：{client_text}")
 
@@ -191,13 +195,13 @@ class MainWindow(QMainWindow):
         try:
             parts = client_text.split(':')
             address = (parts[0], int(parts[1]))
-            print(f"DEBUG: 解析地址成功: {address}")
+            # print(f"DEBUG: 解析地址成功: {address}")
 
             # 查找socket
             if address in self.connected_clients:
                 self.current_client_socket = self.connected_clients[address]
                 self.current_client_address = address
-                print(f"DEBUG: 找到socket!")
+                # print(f"DEBUG: 找到socket!")
 
                 # 更新提示文本和启用按钮
                 self.function_hint.setText(f"当前选中：{client_text}")
@@ -209,10 +213,10 @@ class MainWindow(QMainWindow):
                 self.add_log(f"✅ 已选中客户端，可以使用远程管理功能")
             else:
                 print(f"ERROR: 地址不在字典中")
-                print(f"  查找: {address}")
-                print(f"  字典: {list(self.connected_clients.keys())}")
+                # print(f"  查找: {address}")
+                # print(f"  字典: {list(self.connected_clients.keys())}")
         except Exception as e:
-            print(f"ERROR: 解析失败: {e}")
+            # print(f"ERROR: 解析失败: {e}")
             import traceback
             traceback.print_exc()
 
@@ -252,21 +256,85 @@ class MainWindow(QMainWindow):
 
     def open_process_manager(self):
         """打开进程管理窗口"""
-        QMessageBox.information(self, "提示", "进程管理功能即将实现...")
+        if not self.current_client_socket or not self.current_client_address:
+            QMessageBox.warning(self, "提示", "请先选择一个客户端")
+            return
+
+        address = self.current_client_address
+        client_text = f"{address[0]}:{address[1]}"
+
+        # 如果窗口已存在，则激活它
+        if not hasattr(self, 'process_manager_windows'):
+            self.process_manager_windows = {}
+
+        if address in self.process_manager_windows:
+            window = self.process_manager_windows[address]
+            if window.isVisible():
+                window.activateWindow()
+                window.raise_()
+                self.add_log(f"⚙️ 激活已打开的进程管理窗口: {client_text}")
+                return
+            else:
+                # 窗口已关闭，移除引用
+                del self.process_manager_windows[address]
+
+        # 创建新窗口
+        try:
+            window = ProcessManagerWindow(self.current_client_socket, client_text, self)
+            self.process_manager_windows[address] = window
+            window.show()
+            self.add_log(f"⚙️ 打开进程管理窗口: {client_text}")
+        except Exception as e:
+            print(f"ERROR: 打开进程管理窗口失败: {e}")
+            import traceback
+            traceback.print_exc()
+            QMessageBox.critical(self, "错误", f"打开进程管理窗口失败：{str(e)}")
 
     def open_screen_monitor(self):
         """打开屏幕监控窗口"""
-        QMessageBox.information(self, "提示", "屏幕监控功能即将实现...")
+        if not self.current_client_socket or not self.current_client_address:
+            QMessageBox.warning(self, "提示", "请先选择一个客户端")
+            return
+
+        address = self.current_client_address
+        client_text = f"{address[0]}:{address[1]}"
+
+        # 检查是否已存在
+        if not hasattr(self, 'screen_monitor_windows'):
+            self.screen_monitor_windows = {}
+
+        if address in self.screen_monitor_windows:
+            window = self.screen_monitor_windows[address]
+            if window.isVisible():
+                window.activateWindow()
+                window.raise_()
+                self.add_log(f"🖥️ 激活已打开的屏幕监控: {client_text}")
+                return
+            else:
+                del self.screen_monitor_windows[address]
+
+        # 创建新窗口
+        try:
+            window = ScreenMonitorWindow(self.current_client_socket, client_text, self)
+            self.screen_monitor_windows[address] = window
+            window.show()
+            self.add_log(f"🖥️ 打开屏幕监控: {client_text}")
+        except Exception as e:
+            print(f"ERROR: 打开屏幕监控失败: {e}")
+            import traceback
+            traceback.print_exc()
+            QMessageBox.critical(self, "错误", f"打开屏幕监控失败：{str(e)}")
+
 
     def add_client(self, client_socket, address):
         """添加客户端"""
-        print(f"DEBUG: add_client - address={address}")
+        # print(f"DEBUG: add_client - address={address}")
 
         self.connected_clients[address] = client_socket
         client_text = f"{address[0]}:{address[1]}"
         self.client_list.addItem(client_text)
 
-        print(f"DEBUG: 列表项数量: {self.client_list.count()}")
+        # print(f"DEBUG: 列表项数量: {self.client_list.count()}")
         self.add_log(f"✅ 客户端已连接: {client_text}")
 
     def remove_client(self, address):
@@ -316,7 +384,7 @@ class MainWindow(QMainWindow):
     def refresh_client_list(self):
         """刷新客户端列表"""
         self.add_log("刷新客户端列表")
-        print(f"DEBUG: 当前连接的客户端: {list(self.connected_clients.keys())}")
+        # print(f"DEBUG: 当前连接的客户端: {list(self.connected_clients.keys())}")
 
     def add_log(self, message):
         """添加日志"""

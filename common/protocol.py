@@ -20,11 +20,10 @@ ACTION_FILE_EXECUTE = "file_execute"
 
 ACTION_PROCESS_LIST = "process_list"
 ACTION_PROCESS_KILL = "process_kill"
+ACTION_PROCESS_DETAIL = "process_detail"
 
-ACTION_SCREENSHOT = "screenshot"
-ACTION_SCREEN_STREAM_START = "screen_stream_start"
-ACTION_SCREEN_STREAM_STOP = "screen_stream_stop"
-ACTION_MOUSE_CONTROL = "mouse_control"
+ACTION_SCREEN_CAPTURE = "screen_capture"       # 截图请求
+ACTION_MOUSE_CONTROL = "mouse_control"         # 鼠标控制
 
 # 默认配置
 DEFAULT_PORT = 9999

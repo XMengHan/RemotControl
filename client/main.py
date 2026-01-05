@@ -62,12 +62,12 @@ class ClientApp(QObject):
 
     def on_client_connected(self, client_socket, address):
         """客户端连接回调"""
-        print(f"DEBUG: on_client_connected 被调用 - {address}")
+        # print(f"DEBUG: on_client_connected 被调用 - {address}")
         self.window.add_client(client_socket, address)
 
     def on_client_disconnected(self, address):
         """客户端断开回调"""
-        print(f"DEBUG: on_client_disconnected 被调用 - {address}")
+        # print(f"DEBUG: on_client_disconnected 被调用 - {address}")
         self.window.remove_client(address)
 
     def run(self):

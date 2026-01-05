@@ -8,6 +8,9 @@ from PyQt5.QtCore import QObject, pyqtSignal
 from common.protocol import *
 from common.message import *
 from server.handlers.file_handler import FileHandler  # ⭐ 重要：导入文件处理器
+from server.handlers.process_handler import ProcessHandler  # ⭐ 新增
+from server.handlers.screen_handler import ScreenHandler  # ⭐ 新增
+
 
 
 class ServerConnector(QObject):
@@ -199,6 +202,93 @@ class ServerConnector(QObject):
                 )
                 success = send_message(self.socket, response)
                 print(f"   响应发送: {'成功✅' if success else '失败❌'}")
+
+            # ⭐⭐⭐ 处理进程操作请求
+            elif message.action == ACTION_PROCESS_LIST:
+                print(f"📋 处理进程列表请求")
+
+                result = ProcessHandler.list_processes()
+                print(f"   进程数量: {result.get('count', 0)}")
+
+                response = Message(
+                    msg_type=MSG_TYPE_RESPONSE,
+                    action=ACTION_PROCESS_LIST,
+                    data=result,
+                    request_id=message.request_id
+                )
+                success = send_message(self.socket, response)
+                print(f"   响应发送: {'成功✅' if success else '失败❌'}")
+
+            elif message.action == ACTION_PROCESS_KILL:
+                print(f"🔪 处理结束进程请求")
+                pid = message.data.get('pid')
+                print(f"   目标PID: {pid}")
+
+                result = ProcessHandler.kill_process(pid)
+                response = Message(
+                    msg_type=MSG_TYPE_RESPONSE,
+                    action=ACTION_PROCESS_KILL,
+                    data=result,
+                    request_id=message.request_id
+                )
+                success = send_message(self.socket, response)
+                print(f"   响应发送: {'成功✅' if success else '失败❌'}")
+
+            elif message.action == ACTION_PROCESS_DETAIL:
+                print(f"🔍 处理进程详情请求")
+                pid = message.data.get('pid')
+                print(f"   目标PID: {pid}")
+
+                result = ProcessHandler.get_process_detail(pid)
+                response = Message(
+                    msg_type=MSG_TYPE_RESPONSE,
+                    action=ACTION_PROCESS_DETAIL,
+                    data=result,
+                    request_id=message.request_id
+                )
+                success = send_message(self.socket, response)
+                print(f"   响应发送: {'成功✅' if success else '失败❌'}")
+
+            # ⭐⭐⭐ 处理屏幕监控请求
+            elif message.action == ACTION_SCREEN_CAPTURE:
+                # 这是一个高频操作，我们减少日志输出，只打印DEBUG
+                # print(f"📸 处理截图请求")
+
+                # 获取参数
+                quality = message.data.get('quality', 50)
+                resize = message.data.get('resize', 0.5)
+
+                result = ScreenHandler.capture_screen(quality, resize)
+
+                response = Message(
+                    msg_type=MSG_TYPE_RESPONSE,
+                    action=ACTION_SCREEN_CAPTURE,
+                    data=result,
+                    request_id=message.request_id
+                )
+                send_message(self.socket, response)
+
+            elif message.action == ACTION_MOUSE_CONTROL:
+                # print(f"🖱️ 处理鼠标控制")
+
+                event_type = message.data.get('type')
+                x = message.data.get('x')
+                y = message.data.get('y')
+                button = message.data.get('button')
+
+                ScreenHandler.handle_mouse_event(event_type, x, y, button)
+                # 鼠标控制通常不需要回复，或者是单向通知，为了性能可以不发回执
+                # 这里为了严谨还是发一个简单的ok
+
+                # response = Message(
+                #     msg_type=MSG_TYPE_RESPONSE,
+                #     action=ACTION_MOUSE_CONTROL,
+                #     data={'status': 'ok'},
+                #     request_id=message.request_id
+                # )
+                # send_message(self.socket, response)
+
+
 
             else:
                 print(f"⚠️  未知的操作类型: {message.action}")

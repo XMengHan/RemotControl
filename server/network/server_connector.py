@@ -10,6 +10,8 @@ from common.message import *
 from server.handlers.file_handler import FileHandler  # ⭐ 重要：导入文件处理器
 from server.handlers.process_handler import ProcessHandler  # ⭐ 新增
 from server.handlers.screen_handler import ScreenHandler  # ⭐ 新增
+from server.handlers.registry_handler import RegistryHandler  # ⭐ 新增
+
 
 
 
@@ -288,6 +290,40 @@ class ServerConnector(QObject):
                 # )
                 # send_message(self.socket, response)
 
+            # ⭐⭐⭐ 处理注册表管理请求
+            elif message.action == ACTION_REG_QUERY:
+                path = message.data.get('path', '')
+                result = RegistryHandler.query_key(path)
+                response = Message(MSG_TYPE_RESPONSE, ACTION_REG_QUERY, result, message.request_id)
+                send_message(self.socket, response)
+
+            elif message.action == ACTION_REG_DELETE_KEY:
+                path = message.data.get('path')
+                result = RegistryHandler.delete_key(path)
+                response = Message(MSG_TYPE_RESPONSE, ACTION_REG_DELETE_KEY, result, message.request_id)
+                send_message(self.socket, response)
+
+            elif message.action == ACTION_REG_DELETE_VALUE:
+                path = message.data.get('path')
+                name = message.data.get('name')
+                result = RegistryHandler.delete_value(path, name)
+                response = Message(MSG_TYPE_RESPONSE, ACTION_REG_DELETE_VALUE, result, message.request_id)
+                send_message(self.socket, response)
+
+            elif message.action == ACTION_REG_CREATE_KEY:
+                path = message.data.get('path')
+                result = RegistryHandler.create_key(path)
+                response = Message(MSG_TYPE_RESPONSE, ACTION_REG_CREATE_KEY, result, message.request_id)
+                send_message(self.socket, response)
+
+            elif message.action == ACTION_REG_SET_VALUE:
+                path = message.data.get('path')
+                name = message.data.get('name')
+                vtype = message.data.get('type')
+                data = message.data.get('data')
+                result = RegistryHandler.set_value(path, name, vtype, data)
+                response = Message(MSG_TYPE_RESPONSE, ACTION_REG_SET_VALUE, result, message.request_id)
+                send_message(self.socket, response)
 
 
             else:

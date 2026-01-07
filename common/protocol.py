@@ -29,6 +29,11 @@ ACTION_MOUSE_CONTROL = "mouse_control"         # 鼠标控制
 DEFAULT_PORT = 9999
 BUFFER_SIZE = 4096  # 接收缓冲区大小
 
+ACTION_REG_QUERY = "reg_query"                 # 查询键值（获取子键和值）
+ACTION_REG_CREATE_KEY = "reg_create_key"       # 创建新键
+ACTION_REG_DELETE_KEY = "reg_delete_key"       # 删除键
+ACTION_REG_SET_VALUE = "reg_set_value"         # 设置/新建值
+ACTION_REG_DELETE_VALUE = "reg_delete_value"   # 删除值
 
 # 在文件末尾添加
 

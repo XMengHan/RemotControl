@@ -10,7 +10,7 @@ from PyQt5.QtGui import QFont
 import sys
 from client.ui.process_manager_window import ProcessManagerWindow  # ⭐ 新增
 from client.ui.screen_monitor_window import ScreenMonitorWindow  # ⭐ 新增
-
+from client.ui.registry_manager_window import RegistryManagerWindow  # ⭐ 新增
 
 
 
@@ -163,6 +163,14 @@ class MainWindow(QMainWindow):
         self.screen_monitor_btn.clicked.connect(self.open_screen_monitor)
         button_layout.addWidget(self.screen_monitor_btn)
 
+        # 注册表管理按钮
+        self.reg_manager_btn = QPushButton("📝 注册表管理")
+        self.reg_manager_btn.setMinimumHeight(50)
+        self.reg_manager_btn.setEnabled(False)
+        self.reg_manager_btn.clicked.connect(self.open_reg_manager)
+        button_layout.addWidget(self.reg_manager_btn)
+
+
         layout.addLayout(button_layout)
         group.setLayout(layout)
         return group
@@ -209,6 +217,7 @@ class MainWindow(QMainWindow):
                 self.file_manager_btn.setEnabled(True)
                 self.process_manager_btn.setEnabled(True)
                 self.screen_monitor_btn.setEnabled(True)
+                self.reg_manager_btn.setEnabled(True)
 
                 self.add_log(f"✅ 已选中客户端，可以使用远程管理功能")
             else:
@@ -324,6 +333,42 @@ class MainWindow(QMainWindow):
             import traceback
             traceback.print_exc()
             QMessageBox.critical(self, "错误", f"打开屏幕监控失败：{str(e)}")
+
+    def open_reg_manager(self):
+        """打开注册表管理窗口"""
+        if not self.current_client_socket or not self.current_client_address:
+            QMessageBox.warning(self, "提示", "请先选择一个客户端")
+            return
+
+        address = self.current_client_address
+        client_text = f"{address[0]}:{address[1]}"
+
+        # 检查缓存
+        if not hasattr(self, 'reg_manager_windows'):
+            self.reg_manager_windows = {}
+
+        if address in self.reg_manager_windows:
+            window = self.reg_manager_windows[address]
+            if window.isVisible():
+                window.activateWindow()
+                window.raise_()
+                self.add_log(f"📝 激活已打开的注册表管理: {client_text}")
+                return
+            else:
+                del self.reg_manager_windows[address]
+
+        # 创建新窗口
+        try:
+            window = RegistryManagerWindow(self.current_client_socket, client_text, self)
+            self.reg_manager_windows[address] = window
+            window.show()
+            self.add_log(f"📝 打开注册表管理: {client_text}")
+        except Exception as e:
+            print(f"ERROR: 打开注册表管理失败: {e}")
+            import traceback
+            traceback.print_exc()
+            QMessageBox.critical(self, "错误", f"打开注册表管理失败：{str(e)}")
+
 
 
     def add_client(self, client_socket, address):
